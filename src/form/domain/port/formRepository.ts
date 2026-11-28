@@ -10,6 +10,11 @@ export interface FormularioRepository {
   // transacción (si algo falla, no queda nada a medias) y asigna el orden.
   createComplete(data: FormularioCompleto): Promise<Formulario>;
 
+  // Fix B1/F2 (actualizar): reemplaza el contenido del formulario (preguntas y
+  // opciones) en una sola transacción, igual que createComplete. No cambia
+  // is_active.
+  updateComplete(id: number, data: FormularioCompleto): Promise<Formulario>;
+
   // Catálogo de tipos de pregunta (para validar cuáles requieren opciones).
   findTiposPregunta(): Promise<TipoPreguntaRef[]>;
   update(id: number, data: Partial<Formulario>): Promise<Formulario>;

@@ -1,5 +1,6 @@
 import { CreateFormulario } from '../application/usecase/CreateForm';
 import { CreateFormularioCompleto } from '../application/usecase/CreateFormularioCompleto';
+import { UpdateFormularioCompleto } from '../application/usecase/UpdateFormularioCompleto';
 import { UpdateFormulario } from '../application/usecase/UpdateForm';
 import { DeleteFormulario } from '../application/usecase/DeleteForm';
 import { GetFormularioById, GetAllFormularios } from '../application/usecase/GetForm';
@@ -13,6 +14,7 @@ export const dependencies = {
   formularioRepo,
   createFormulario: new CreateFormulario(formularioRepo),
   createFormularioCompleto: new CreateFormularioCompleto(formularioRepo),
+  updateFormularioCompleto: new UpdateFormularioCompleto(formularioRepo),
   updateFormulario: new UpdateFormulario(formularioRepo),
   deleteFormulario: new DeleteFormulario(formularioRepo),
   getFormularioById: new GetFormularioById(formularioRepo),

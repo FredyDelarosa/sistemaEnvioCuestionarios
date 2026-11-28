@@ -66,6 +66,83 @@ export class FormularioRepositoryMySQL implements FormularioRepository {
   // dentro de una sola transacción. El orden lo asigna el servidor (1..N según
   // la posición de la pregunta). Si cualquier paso falla, se revierte todo y no
   // quedan filas a medias.
+  async updateComplete(id: number, data: FormularioCompleto): Promise<Formulario> {
+    const conn = await MysqlConnection.getConnection();
+    try {
+      await conn.beginTransaction();
+
+      // 1. Actualizar los metadatos del formulario (sin tocar is_active)
+      await conn.execute(
+        `UPDATE formulario SET titulo = ?, descripcion = ? WHERE id_formulario = ?`,
+        [data.titulo, data.descripcion ?? null, id]
+      );
+
+      // 2. Obtener las preguntas ligadas actualmente a este formulario
+      const [links]: any = await conn.execute(
+        `SELECT id_pregunta FROM formulacion_pregunta WHERE id_formulario = ?`,
+        [id]
+      );
+      const preguntaIds: number[] = links.map((r: any) => r.id_pregunta);
+
+      // 3. Quitar los vínculos de este formulario
+      await conn.execute(
+        `DELETE FROM formulacion_pregunta WHERE id_formulario = ?`,
+        [id]
+      );
+
+      // 4. Borrar las preguntas que ya no pertenecen a ningún formulario
+      //    (sus opciones caen solas por ON DELETE CASCADE)
+      for (const preguntaId of preguntaIds) {
+        const [otras]: any = await conn.execute(
+          `SELECT 1 FROM formulacion_pregunta WHERE id_pregunta = ? LIMIT 1`,
+          [preguntaId]
+        );
+        if (otras.length === 0) {
+          await conn.execute(`DELETE FROM pregunta WHERE id_pregunta = ?`, [preguntaId]);
+        }
+      }
+
+      // 5. Reinsertar preguntas, vínculos y opciones (igual que en la creación)
+      let orden = 1;
+      for (const pregunta of data.preguntas) {
+        const [preguntaResult]: any = await conn.execute(
+          `INSERT INTO pregunta (texto_pregunta, es_obligatoria, id_tipo_pregunta) VALUES (?, ?, ?)`,
+          [pregunta.texto_pregunta, pregunta.es_obligatoria, pregunta.id_tipo_pregunta]
+        );
+        const preguntaId = preguntaResult.insertId;
+
+        await conn.execute(
+          `INSERT INTO formulacion_pregunta (id_formulario, id_pregunta, orden) VALUES (?, ?, ?)`,
+          [id, preguntaId, orden]
+        );
+        orden++;
+
+        let etiquetaIdx = 0;
+        for (const opcion of pregunta.opciones) {
+          const etiqueta = opcion.etiqueta ?? String.fromCharCode(65 + etiquetaIdx);
+          await conn.execute(
+            `INSERT INTO opcion_pregunta (texto_opcion, etiqueta, id_pregunta) VALUES (?, ?, ?)`,
+            [opcion.texto_opcion, etiqueta, preguntaId]
+          );
+          etiquetaIdx++;
+        }
+      }
+
+      await conn.commit();
+
+      const [rows]: any = await conn.execute(
+        `SELECT * FROM formulario WHERE id_formulario = ?`,
+        [id]
+      );
+      return rows[0];
+    } catch (error) {
+      await conn.rollback();
+      throw error;
+    } finally {
+      conn.release();
+    }
+  }
+
   async createComplete(data: FormularioCompleto): Promise<Formulario> {
     const conn = await MysqlConnection.getConnection();
     try {
