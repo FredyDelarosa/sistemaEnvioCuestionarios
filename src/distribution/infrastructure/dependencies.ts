@@ -7,22 +7,17 @@ import { DispatchBirthdayCongratsUseCase } from '../application/usecase/Dispatch
 import { DispatchController } from './http/controller/DispatchController';
 import { DispatchBirthdayController } from './http/controller/DispatchBirthdayController';
 import { DispatchBirthdayTestController } from './http/controller/DispatchBirthdayTestController';
-import { AssignmentRepositoryMySQL } from '../../surveyAssignment/infrastructure/database/mysql/AssignmentRepositoryMySQL';
-import { AssignSurveyGroup } from '../../surveyAssignment/application/usecase/AssignSurveyGroup';
 
 const participantRepository = new MysqlParticipantRepository();
 const templateRepository = new MysqlTemplateRepository();
 const mailingClient = new RestMailingService();
 const templateEngine = new TemplateEngineService();
-const assignmentRepository = new AssignmentRepositoryMySQL();
-const assignSurveyGroup = new AssignSurveyGroup(assignmentRepository);
 
 export const dispatchSurveyRemindersUseCase = new DispatchSurveyRemindersUseCase(
   participantRepository,
   templateRepository,
   mailingClient,
-  templateEngine,
-  assignSurveyGroup
+  templateEngine
 );
 
 export const dispatchBirthdayCongratsUseCase = new DispatchBirthdayCongratsUseCase(

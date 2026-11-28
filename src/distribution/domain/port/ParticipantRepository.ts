@@ -8,7 +8,7 @@ export type BirthdayTestTargets = {
 };
 
 export interface ParticipantRepository {
-  findBySurvey(id_encuesta: number, filtro: ParticipantFilter): Promise<Participant[]>;
+  findBySurvey(id_encuesta: number, filtro: ParticipantFilter, id_grupo?: number): Promise<Participant[]>;
   findBirthdayCelebrants(referenceDate: Date): Promise<Participant[]>;
   findBirthdayTestTargets(targets: BirthdayTestTargets): Promise<Participant[]>;
 }

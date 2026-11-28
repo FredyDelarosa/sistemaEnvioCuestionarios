@@ -7,7 +7,7 @@ import { Participant } from '../../../domain/model/Participant';
 import { MysqlConnection } from '../../../../core/db/mysl/connection';
 
 export class MysqlParticipantRepository implements ParticipantRepository {
-  async findBySurvey(id_encuesta: number, filtro: ParticipantFilter): Promise<Participant[]> {
+  async findBySurvey(id_encuesta: number, filtro: ParticipantFilter, id_grupo?: number): Promise<Participant[]> {
     const baseQuery = `
       SELECT 
           ee.id_encuesta_egresados as uuid,
@@ -27,7 +27,14 @@ export class MysqlParticipantRepository implements ParticipantRepository {
     if (filtro === 'pendientes') filterClause = ' AND r.id_respuesta IS NULL';
     if (filtro === 'contestadas') filterClause = ' AND r.id_respuesta IS NOT NULL';
 
-    const [rows]: any = await MysqlConnection.query(baseQuery + filterClause, [id_encuesta]);
+    // Nota 4: filtro opcional por grupo (solo los miembros de ese grupo que estan en la encuesta)
+    const params: number[] = [id_encuesta];
+    if (typeof id_grupo === 'number') {
+      filterClause += ' AND EXISTS (SELECT 1 FROM grupo_miembro gm WHERE gm.id_egresado = ee.id_egresado AND gm.id_grupo = ?)';
+      params.push(id_grupo);
+    }
+
+    const [rows]: any = await MysqlConnection.query(baseQuery + filterClause, params);
     return rows as Participant[];
   }
 
