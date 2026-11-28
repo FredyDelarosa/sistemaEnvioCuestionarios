@@ -4,6 +4,7 @@ import { assignSurveyGroupController } from '../controller/assignSurveyGroupCont
 import { listSurveyParticipantsController } from '../controller/listSurveyParticipantsController';
 import { revokeSurveyAccessController } from '../controller/revokeSurveyAccessController';
 import { revokeAllSurveyAccessController } from '../controller/revokeAllSurveyAccessController';
+import { restoreSurveyAccessController, restoreAllSurveyAccessController } from '../controller/restoreSurveyAccessController';
 import { getGroupsAssignedController } from '../controller/getGroupsAssignedController';
 import { assignmentDependencies } from '../../dependencies';
 
@@ -14,5 +15,7 @@ assignmentRouter.get('/participantes', listSurveyParticipantsController(assignme
 assignmentRouter.get('/grupos', getGroupsAssignedController(assignmentDependencies.getGroupsAssignedToSurvey));
 assignmentRouter.delete('/participantes/:uuid', revokeSurveyAccessController(assignmentDependencies.revokeSurveyAccess));
 assignmentRouter.delete('/participantes', revokeAllSurveyAccessController(assignmentDependencies.revokeAllSurveyAccess));
+assignmentRouter.patch('/participantes/restaurar', restoreAllSurveyAccessController(assignmentDependencies.restoreSurveyAccess));
+assignmentRouter.patch('/participantes/:uuid/restaurar', restoreSurveyAccessController(assignmentDependencies.restoreSurveyAccess));
 
 export default assignmentRouter;

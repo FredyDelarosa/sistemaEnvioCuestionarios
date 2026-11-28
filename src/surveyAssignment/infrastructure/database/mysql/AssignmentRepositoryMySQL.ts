@@ -92,6 +92,24 @@ export class AssignmentRepositoryMySQL extends BaseAssignmentRepository {
     return Number(rows[0]?.total ?? 0);
   }
 
+  // Nota 3: devolver a la encuesta a una persona quitada (a mano o por reemplazo)
+  async restoreAccess(idEncuesta: number, uuid: string): Promise<boolean> {
+    const [result]: any = await MysqlConnection.query(
+      'UPDATE encuesta_egresados SET is_active = 1, revocado_manual = 0 WHERE id_encuesta_egresados = ? AND id_encuesta = ?',
+      [uuid, idEncuesta]
+    );
+    return Number(result.affectedRows ?? 0) > 0;
+  }
+
+  // Nota 3: devolver a todos los que se quitaron a mano
+  async restoreAllForSurvey(idEncuesta: number): Promise<number> {
+    const [result]: any = await MysqlConnection.query(
+      'UPDATE encuesta_egresados SET is_active = 1, revocado_manual = 0 WHERE id_encuesta = ? AND revocado_manual = 1',
+      [idEncuesta]
+    );
+    return Number(result.affectedRows ?? 0);
+  }
+
   async getGroupsAssignedToSurvey(idEncuesta: number): Promise<any[]> {
     const sql = `
       SELECT DISTINCT
