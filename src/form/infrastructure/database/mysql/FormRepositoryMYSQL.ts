@@ -249,8 +249,10 @@ export class FormularioRepositoryMySQL implements FormularioRepository {
   }
 
   async findAll(): Promise<Formulario[]> {
+    // Fix B9: mostrar primero los formularios más recientes (igual que la
+    // búsqueda de B11), no del más viejo al más nuevo.
     const [rows]: any = await MysqlConnection.execute(
-      `SELECT * FROM formulario ORDER BY id_formulario ASC`
+      `SELECT * FROM formulario ORDER BY fecha_creacion DESC, id_formulario DESC`
     );
     return rows;
   }
