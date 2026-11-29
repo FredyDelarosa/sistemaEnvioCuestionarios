@@ -2,15 +2,13 @@ import { ParticipantRepository, ParticipantFilter } from '../../domain/port/Part
 import { TemplateRepository } from '../../domain/port/TemplateRepository';
 import { MailingServiceClient } from '../../domain/port/MailingServiceClient';
 import { TemplateEngineService } from '../service/TemplateEngineService';
-import { AssignSurveyGroup } from '../../../surveyAssignment/application/usecase/AssignSurveyGroup';
 
 export class DispatchSurveyRemindersUseCase {
   constructor(
     private participantRepo: ParticipantRepository,
     private templateRepo: TemplateRepository,
     private mailingClient: MailingServiceClient,
-    private templateEngine: TemplateEngineService,
-    private assignSurveyGroup?: AssignSurveyGroup
+    private templateEngine: TemplateEngineService
   ) {}
 
   async execute(payload: { id_encuesta: number; id_template: number; filtro: ParticipantFilter; id_group?: number }) {
@@ -18,11 +16,8 @@ export class DispatchSurveyRemindersUseCase {
     const template = await this.templateRepo.findById(id_template);
     if (!template) throw new Error('Template no encontrado.');
 
-    if (typeof id_group === 'number') {
-      await this.assignSurveyGroup?.execute(id_encuesta, id_group);
-    }
-
-    const participants = await this.participantRepo.findBySurvey(id_encuesta, filtro);
+    // Nota 4: el envio ya no reasigna grupos; id_group solo filtra.
+    const participants = await this.participantRepo.findBySurvey(id_encuesta, filtro, id_group);
     const batchSize = Number(process.env.DISTRIBUTION_BATCH_SIZE || 50);
 
     const chunks: Array<typeof participants> = [];
@@ -31,6 +26,7 @@ export class DispatchSurveyRemindersUseCase {
     }
 
     let successCount = 0;
+    let failedCount = 0;
     for (const chunk of chunks) {
       await Promise.all(
         chunk.map(async (participant) => {
@@ -48,7 +44,8 @@ export class DispatchSurveyRemindersUseCase {
             });
             successCount += 1;
           } catch {
-            // error parcial: no detiene el lote
+            // error parcial: no detiene el lote, pero se cuenta
+            failedCount += 1;
           }
         })
       );
@@ -59,7 +56,11 @@ export class DispatchSurveyRemindersUseCase {
       target_filter: filtro,
       total_participants: participants.length,
       batches_processed: chunks.length,
-      message: `Despacho completado. Se enviaron ${successCount} correos exitosamente.`
+      sent_count: successCount,
+      failed_count: failedCount,
+      message: failedCount
+        ? `Se enviaron ${successCount} de ${participants.length} correos. Fallaron ${failedCount}.`
+        : `Despacho completado. Se enviaron ${successCount} correos exitosamente.`
     };
   }
 }
