@@ -7,12 +7,14 @@ export class AssignmentRepositoryMySQL extends BaseAssignmentRepository {
   async assignToGraduates(
     idEncuesta: number,
     egresados: number[],
-    opciones: { porGrupo?: boolean; idGrupo?: number } = {}
+    opciones: { porGrupo?: boolean; idGrupo?: number; conexion?: unknown } = {}
   ): Promise<{ created: number; reactivated: number; skipped: number }> {
     if (!egresados.length) return { created: 0, reactivated: 0, skipped: 0 };
+    // B5: si llega la conexion de una transaccion, se usa esa
+    const db: any = opciones.conexion ?? MysqlConnection;
 
     // 1. Consultar los egresados ya asignados a la encuesta
-    const [rows]: any = await MysqlConnection.query(
+    const [rows]: any = await db.query(
       `SELECT id_egresado, is_active, revocado_manual FROM encuesta_egresados WHERE id_encuesta = ? AND id_egresado IN (${egresados.map(() => '?').join(',')})`,
       [idEncuesta, ...egresados]
     );
@@ -51,19 +53,20 @@ export class AssignmentRepositoryMySQL extends BaseAssignmentRepository {
         params.push(uuidv4(), idEncuesta, idEgresado, opciones.idGrupo ?? null);
       }
       const sql = `INSERT INTO encuesta_egresados (id_encuesta_egresados, is_active, id_encuesta, id_egresado, id_grupo) VALUES ${placeholders}`;
-      await MysqlConnection.query(sql, params);
+      await db.query(sql, params);
     }
     // 3. Reactivar los revocados (y quitarles la marca de "quitado a mano")
     if (updates.length) {
       const sql = `UPDATE encuesta_egresados SET is_active = 1, revocado_manual = 0, id_grupo = ? WHERE id_encuesta = ? AND id_egresado IN (${updates.map(() => '?').join(',')})`;
-      await MysqlConnection.query(sql, [opciones.idGrupo ?? null, idEncuesta, ...updates]);
+      await db.query(sql, [opciones.idGrupo ?? null, idEncuesta, ...updates]);
     }
 
     return { created, reactivated, skipped };
   }
 
-  async deactivateAllAssignmentsForSurvey(idEncuesta: number): Promise<void> {
-    await MysqlConnection.query(
+  async deactivateAllAssignmentsForSurvey(idEncuesta: number, conexion?: unknown): Promise<void> {
+    const db: any = conexion ?? MysqlConnection;
+    await db.query(
       'UPDATE encuesta_egresados SET is_active = 0 WHERE id_encuesta = ? AND is_active = 1',
       [idEncuesta]
     );
