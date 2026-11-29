@@ -3,10 +3,10 @@ export interface AssignmentRepository {
   assignToGraduates(
     idEncuesta: number,
     egresados: number[],
-    opciones?: { porGrupo?: boolean; idGrupo?: number }
+    opciones?: { porGrupo?: boolean; idGrupo?: number; conexion?: unknown }
   ): Promise<{ created: number; reactivated: number; skipped: number }>;
 
-  deactivateAllAssignmentsForSurvey(idEncuesta: number): Promise<void>;
+  deactivateAllAssignmentsForSurvey(idEncuesta: number, conexion?: unknown): Promise<void>;
 
   listParticipants(
     idEncuesta: number,
