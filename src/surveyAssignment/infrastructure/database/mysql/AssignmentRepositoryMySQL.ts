@@ -124,7 +124,7 @@ export class AssignmentRepositoryMySQL extends BaseAssignmentRepository {
       FROM encuesta_egresados ee
       INNER JOIN grupo_egresado ge ON ge.id_grupo = ee.id_grupo
       INNER JOIN encuesta ON encuesta.id_encuesta = ee.id_encuesta
-      LEFT JOIN respuesta r ON (r.id_egresado = ee.id_egresado AND r.id_formulario = encuesta.id_formulario)
+      LEFT JOIN respuesta r ON (r.id_egresado = ee.id_egresado AND r.id_encuesta = ee.id_encuesta)
       WHERE ee.id_encuesta = ? AND ee.is_active = 1
       GROUP BY ge.id_grupo, ge.nombre
       ORDER BY ge.nombre ASC
