@@ -16,7 +16,7 @@ export class MysqlParticipantRepository implements ParticipantRepository {
       FROM encuesta_egresados ee
       INNER JOIN encuesta enc ON ee.id_encuesta = enc.id_encuesta
       INNER JOIN egresado e ON ee.id_egresado = e.id_egresado
-      LEFT JOIN respuesta r ON (r.id_egresado = e.id_egresado AND r.id_formulario = enc.id_formulario)
+      LEFT JOIN respuesta r ON (r.id_egresado = e.id_egresado AND r.id_encuesta = ee.id_encuesta)
       WHERE 
           ee.id_encuesta = ?
           AND ee.is_active = 1

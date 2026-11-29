@@ -21,9 +21,16 @@ export class SubmitPublicSurveyResponseUseCase {
       throw new Error('Acceso revocado');
     }
 
+    // D4: "ya respondio" se revisa por encuesta (el formulario se reutiliza en varias)
+    const yaRespondio = await this.respuestaRepository.existsByEgresadoAndEncuesta(assignment.id_egresado, assignment.id_encuesta);
+    if (yaRespondio) {
+      throw new Error('El egresado ya respondió esta encuesta.');
+    }
+
     const respuesta = await this.respuestaRepository.create({
       id_egresado: assignment.id_egresado,
       id_formulario: assignment.id_formulario,
+      id_encuesta: assignment.id_encuesta,
       respuestas_json: respuestas_json
     });
 

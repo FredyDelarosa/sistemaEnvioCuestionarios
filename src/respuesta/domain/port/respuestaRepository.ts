@@ -6,4 +6,5 @@ export interface RespuestaRepository {
   findById(id: number): Promise<Respuesta | null>;
   delete(id: number): Promise<void>;
   existsByEgresadoAndFormulario(id_egresado: number, id_formulario: number): Promise<boolean>;
+  existsByEgresadoAndEncuesta(id_egresado: number, id_encuesta: number): Promise<boolean>;
 }

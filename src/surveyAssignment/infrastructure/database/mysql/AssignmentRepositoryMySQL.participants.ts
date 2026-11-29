@@ -14,9 +14,9 @@ export async function listParticipantsQuery(
   let where = 'ee.id_encuesta = ?';
   const params: any[] = [idEncuesta];
 
-  // "Contestada": existe una respuesta del egresado al formulario de la encuesta.
+  // "Contestada": existe una respuesta del egresado a esta encuesta (D4).
   const existeRespuesta =
-    'EXISTS (SELECT 1 FROM respuesta r WHERE r.id_egresado = ee.id_egresado AND r.id_formulario = en.id_formulario)';
+    'EXISTS (SELECT 1 FROM respuesta r WHERE r.id_egresado = ee.id_egresado AND r.id_encuesta = ee.id_encuesta)';
 
   if ((options.filtro_acceso ?? 'activos') === 'activos') {
     where += ' AND ee.is_active = 1';
@@ -53,7 +53,7 @@ export async function listParticipantsQuery(
     pe.nombre as programa_educativo,
     IF(${existeRespuesta}, 'contestada', 'pendiente') as estado_respuesta,
     (SELECT MAX(r2.fecha_respuesta) FROM respuesta r2
-      WHERE r2.id_egresado = ee.id_egresado AND r2.id_formulario = en.id_formulario) as fecha_respuesta
+      WHERE r2.id_egresado = ee.id_egresado AND r2.id_encuesta = ee.id_encuesta) as fecha_respuesta
   ${from}
   WHERE ${where}
   ORDER BY e.nombre ASC, ee.id_encuesta_egresados ASC
