@@ -14,9 +14,7 @@ const streamPool = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
-  ssl: {
-    rejectUnauthorized: true
-  }
+  ssl: process.env.DB_SSL === 'false' ? undefined : { rejectUnauthorized: true }
 });
 
 export class MysqlAnalyticsRepository implements AnalyticsRepository {
