@@ -114,7 +114,22 @@ export class SurveyRepositoryMySQL extends BaseSurveyRepository {
       await MysqlConnection.query('UPDATE encuesta SET is_active = 0 WHERE id_encuesta = ?', [id]);
       return 'deactivated';
     } else {
-      await MysqlConnection.query('DELETE FROM encuesta WHERE id_encuesta = ?', [id]);
+      // Sin respuestas: borrar dependientes y la encuesta en una transacción
+      // para no romper por llave foránea (participantes y notificaciones).
+      const conn = await MysqlConnection.getConnection();
+      try {
+        await conn.beginTransaction();
+        await conn.query('DELETE FROM notificacion_programada WHERE id_encuesta = ?', [id]);
+        await conn.query('DELETE FROM encuesta_egresados WHERE id_encuesta = ?', [id]);
+        await conn.query('DELETE FROM respuesta WHERE id_encuesta = ?', [id]);
+        await conn.query('DELETE FROM encuesta WHERE id_encuesta = ?', [id]);
+        await conn.commit();
+      } catch (e) {
+        await conn.rollback();
+        throw e;
+      } finally {
+        conn.release();
+      }
       return 'deleted';
     }
   }
