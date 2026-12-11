@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { dependencies } from '../../dependencies';
 import { createFormularioController } from '../controller/createFormController';
+import { createFormularioCompletoController } from '../controller/createFormularioCompletoController';
+import { updateFormularioCompletoController } from '../controller/updateFormularioCompletoController';
 import { getFormulariosController } from '../controller/getFormController';
 import { updateFormularioController } from '../controller/updateFormController';
 import { deleteFormularioController } from '../controller/deleteFormController';
@@ -39,6 +41,12 @@ router.get('/api/formulario/:id/preguntas', getQuestionsWithOptionsController);
  *               $ref: '#/components/schemas/FormularioResource'
  */
 const createFormulario = createFormularioController(dependencies.createFormulario);
+
+// Fix B1: endpoint que crea el formulario completo en una sola transacción
+const createFormularioCompleto = createFormularioCompletoController(dependencies.createFormularioCompleto);
+
+// Fix B1/F2 (actualizar): endpoint que actualiza el formulario completo en una sola transacción
+const updateFormularioCompleto = updateFormularioCompletoController(dependencies.updateFormularioCompleto);
 
 /**
  * @openapi
@@ -173,6 +181,8 @@ const addPregunta = addPreguntaController(dependencies.addQuestionToFormulario);
 const removePregunta = removePreguntaController(dependencies.removeQuestionFromFormulario);
 
 
+router.post('/completo', createFormularioCompleto);
+router.put('/:id/completo', updateFormularioCompleto);
 router.post('/', createFormulario);
 router.get('/', getFormularios);
 

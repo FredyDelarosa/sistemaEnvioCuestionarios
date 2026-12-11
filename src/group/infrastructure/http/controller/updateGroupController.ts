@@ -11,7 +11,7 @@ export const updateGroupController = async (req: Request, res: Response) => {
     }
     const attrs = data.attributes || {};
     const usecase = new UpdateGroup(groupRepository);
-    const updated = await usecase.execute(id, { nombre: attrs.name, descripcion: attrs.descripcion });
+    const updated = await usecase.execute(id, { nombre: attrs.nombre ?? attrs.name, descripcion: attrs.descripcion });
     if (!updated) return res.status(404).json({ error: 'Grupo no encontrado' });
     res.json({
       data: {

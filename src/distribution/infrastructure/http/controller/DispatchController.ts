@@ -8,22 +8,20 @@ export class DispatchController {
     try {
       const { id_encuesta, id_template, filtro, id_group } = req.body;
       
-      // Validar que id_group sea obligatorio
-      if (id_group === undefined || id_group === null) {
-        return res.status(400).json({ 
-          error: { 
-            status: '400', 
-            title: 'Bad Request', 
-            detail: 'id_group es requerido. Debes especificar el grupo al cual enviar la encuesta.' 
-          } 
-        });
+      // Nota 4: id_group es opcional; si llega, solo filtra a los participantes de ese grupo.
+      if (!Number.isInteger(Number(id_encuesta)) || !Number.isInteger(Number(id_template))) {
+        return res.status(400).json({ error: { status: '400', title: 'Bad Request', detail: 'id_encuesta e id_template deben ser numeros' } });
+      }
+      const idGrupo = id_group === undefined || id_group === null || id_group === '' ? undefined : Number(id_group);
+      if (idGrupo !== undefined && !Number.isInteger(idGrupo)) {
+        return res.status(400).json({ error: { status: '400', title: 'Bad Request', detail: 'id_group debe ser un numero' } });
       }
 
       const result = await this.useCase.execute({
         id_encuesta: Number(id_encuesta),
         id_template: Number(id_template),
         filtro,
-        id_group: Number(id_group)
+        id_group: idGrupo
       });
       res.status(200).json({ data: result });
     } catch (err) {

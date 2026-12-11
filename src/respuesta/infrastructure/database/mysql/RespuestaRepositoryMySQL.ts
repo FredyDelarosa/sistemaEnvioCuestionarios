@@ -5,8 +5,8 @@ import { RespuestaRepository } from '../../../domain/port/respuestaRepository';
 export class RespuestaRepositoryMySQL implements RespuestaRepository {
   async create(data: Omit<Respuesta, 'id_respuesta' | 'fecha_respuesta'>): Promise<Respuesta> {
     const [result]: any = await MysqlConnection.execute(
-      `INSERT INTO respuesta (id_egresado, id_formulario, respuestas_json) VALUES (?, ?, ?)`,
-      [data.id_egresado, data.id_formulario, JSON.stringify(data.respuestas_json)]
+      `INSERT INTO respuesta (id_egresado, id_formulario, id_encuesta, respuestas_json) VALUES (?, ?, ?, ?)`,
+      [data.id_egresado, data.id_formulario, data.id_encuesta ?? null, JSON.stringify(data.respuestas_json)]
     );
     const insertId = (result as any).insertId;
     const [rows]: any = await MysqlConnection.execute(
@@ -49,6 +49,15 @@ export class RespuestaRepositoryMySQL implements RespuestaRepository {
       `DELETE FROM respuesta WHERE id_respuesta = ?`,
       [id]
     );
+  }
+
+  // D4: ya respondio esta encuesta (el formulario puede usarse en varias)
+  async existsByEgresadoAndEncuesta(id_egresado: number, id_encuesta: number): Promise<boolean> {
+    const [rows]: any = await MysqlConnection.query(
+      'SELECT 1 FROM respuesta WHERE id_egresado = ? AND id_encuesta = ? LIMIT 1',
+      [id_egresado, id_encuesta]
+    );
+    return rows.length > 0;
   }
 
   async existsByEgresadoAndFormulario(id_egresado: number, id_formulario: number): Promise<boolean> {

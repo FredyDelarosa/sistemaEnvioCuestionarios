@@ -114,7 +114,22 @@ export class SurveyRepositoryMySQL extends BaseSurveyRepository {
       await MysqlConnection.query('UPDATE encuesta SET is_active = 0 WHERE id_encuesta = ?', [id]);
       return 'deactivated';
     } else {
-      await MysqlConnection.query('DELETE FROM encuesta WHERE id_encuesta = ?', [id]);
+      // Sin respuestas: borrar dependientes y la encuesta en una transacción
+      // para no romper por llave foránea (participantes y notificaciones).
+      const conn = await MysqlConnection.getConnection();
+      try {
+        await conn.beginTransaction();
+        await conn.query('DELETE FROM notificacion_programada WHERE id_encuesta = ?', [id]);
+        await conn.query('DELETE FROM encuesta_egresados WHERE id_encuesta = ?', [id]);
+        await conn.query('DELETE FROM respuesta WHERE id_encuesta = ?', [id]);
+        await conn.query('DELETE FROM encuesta WHERE id_encuesta = ?', [id]);
+        await conn.commit();
+      } catch (e) {
+        await conn.rollback();
+        throw e;
+      } finally {
+        conn.release();
+      }
       return 'deleted';
     }
   }
@@ -125,12 +140,8 @@ export class SurveyRepositoryMySQL extends BaseSurveyRepository {
   }
 
   async hasResponses(id: number): Promise<boolean> {
-    // Busca si hay respuestas asociadas al formulario de la encuesta
-    // Primero obtener el id_formulario de la encuesta
-    const [encRows]: [any[], any] = await MysqlConnection.query('SELECT id_formulario FROM encuesta WHERE id_encuesta = ?', [id]);
-    if (!encRows[0] || !encRows[0].id_formulario) return false;
-    const formId = encRows[0].id_formulario;
-    const [rows]: [any[], any] = await MysqlConnection.query('SELECT 1 FROM respuesta WHERE id_formulario = ? LIMIT 1', [formId]);
+    // D4: solo las respuestas de esta encuesta (el formulario puede usarse en otras)
+    const [rows]: [any[], any] = await MysqlConnection.query('SELECT 1 FROM respuesta WHERE id_encuesta = ? LIMIT 1', [id]);
     return rows.length > 0;
   }
 

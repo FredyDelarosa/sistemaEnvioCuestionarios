@@ -14,9 +14,7 @@ const streamPool = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
-  ssl: {
-    rejectUnauthorized: true
-  }
+  ssl: process.env.DB_SSL === 'false' ? undefined : { rejectUnauthorized: true }
 });
 
 export class MysqlAnalyticsRepository implements AnalyticsRepository {
@@ -24,7 +22,7 @@ export class MysqlAnalyticsRepository implements AnalyticsRepository {
     const [rows]: any = await MysqlConnection.query(
       `SELECT e.id_encuesta, e.nombre, e.descripcion, COUNT(r.id_respuesta) as total_responses
        FROM encuesta e
-       LEFT JOIN respuesta r ON r.id_formulario = e.id_formulario
+       LEFT JOIN respuesta r ON r.id_encuesta = e.id_encuesta
        WHERE e.id_encuesta = ?
        GROUP BY e.id_encuesta, e.nombre, e.descripcion`,
       [id_encuesta]
@@ -74,7 +72,7 @@ export class MysqlAnalyticsRepository implements AnalyticsRepository {
   getResponsesStream(id_encuesta: number): Readable {
     const sql = `SELECT r.respuestas_json
                  FROM respuesta r
-                 INNER JOIN encuesta e ON r.id_formulario = e.id_formulario
+                 INNER JOIN encuesta e ON r.id_encuesta = e.id_encuesta
                  WHERE e.id_encuesta = ?`;
     return streamPool.query(sql, [id_encuesta]).stream({ highWaterMark: 100 });
   }
