@@ -12,7 +12,7 @@ services:
       - PORT=3000
       - BACKEND_URL=${BACKEND_URL}
     ports:
-      - "127.0.0.1:${API_PORT:-8110}:3000"
+      - "127.0.0.1:${API_PORT:-3000}:3000"
     volumes:
       - uploads_data:/app/uploads
       - ./img:/app/img
@@ -24,4 +24,4 @@ volumes:
 
 networks:
   backend_net:
-    driver: bridge
+    external: true
