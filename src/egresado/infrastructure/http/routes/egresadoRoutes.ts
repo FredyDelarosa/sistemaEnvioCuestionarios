@@ -788,7 +788,7 @@ router.get('/cohortes', getCohortesDisponiblesController(dependencies.getCohorte
  */
 const syncEgresados = syncEgresadosController(dependencies.syncEgresadosFromPlatinum);
 
-router.post('/sync', requireAuth, requireRoles(['admin', 'director_vinculacion']), syncEgresados);
+router.post('/sync', requireAuth, requireRoles(['admin']), syncEgresados);
 
 /**
  * @openapi
@@ -880,7 +880,7 @@ router.post('/sync', requireAuth, requireRoles(['admin', 'director_vinculacion']
  */
 const actualizarPeriodos = actualizarPeriodosController(dependencies.actualizarPeriodosEgresados);
 
-router.post('/actualizar-periodos', requireAuth, requireRoles(['admin', 'director_vinculacion']), actualizarPeriodos);
+router.post('/actualizar-periodos', requireAuth, requireRoles(['admin']), actualizarPeriodos);
 
 /**
  * @openapi
